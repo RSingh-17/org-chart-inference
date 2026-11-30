@@ -19,3 +19,6 @@ models:
     gold:
       +schema: gold
       +materialized: table
+
+vars:
+  max_rank_gap: 4

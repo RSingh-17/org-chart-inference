@@ -25,3 +25,13 @@ models:
     columns:
       - name: person_id
         tests: [unique, not_null]
+
+  - name: silver_manager_candidates
+    description: Possible managers for each person (rules only, no scoring yet).
+    columns:
+      - name: manager_id
+        tests: [not_null]
+      - name: candidate_type
+        tests:
+          - accepted_values:
+              arguments: {values: ['ceo', 'exec_owner', 'same_function']}

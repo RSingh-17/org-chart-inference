@@ -46,3 +46,13 @@ seeds:
     columns:
       - name: department
         tests: [unique, not_null]
+  - name: exec_function_map
+    columns:
+      - name: exec_code
+        tests: [not_null]
+      - name: function_name
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Engineering','Data','Product','Design','Sales','Marketing','Customer Success',
+                         'Support','Operations','Finance','People','Legal','Security','IT']

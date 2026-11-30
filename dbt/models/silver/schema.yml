@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: silver_title_parsed
+    description: One row per distinct (job_title, department). The parsed function and rank, with evidence labels.
+    columns:
+      - name: title_status
+        tests:
+          - not_null
+          - accepted_values: 
+               arguments: {values: ['ok', 'vague', 'missing']}
+      - name: function_source
+        tests:
+          - not_null
+          - accepted_values: 
+               arguments: {values: ['agree', 'title_only', 'dept_only', 'title_over_dept', 'exec_title', 'none']}
+      - name: rank_confidence
+        tests:
+          - not_null
+          - accepted_values: 
+              arguments: {values: ['high', 'medium', 'low', 'none']}
+
+  - name: silver_employees_parsed
+    description: Every employee with the parsed title attached. Input to manager matching.
+    columns:
+      - name: person_id
+        tests: [unique, not_null]

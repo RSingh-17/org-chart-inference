@@ -1,0 +1,15 @@
+# Copy to ~/.dbt/profiles.yml (OUTSIDE this repo) and fill in the <...> values.
+# Never commit the real profiles.yml or your private key.
+org_chart:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: <your-account-identifier>        # e.g. abc12345-xy12345  (not secret)
+      user: <YOUR_SNOWFLAKE_USERNAME>
+      private_key_path: /Users/<you>/.snowflake/rsa_key.p8   # key-pair login (works with MFA-enforced accounts)
+      role: PIPELINE_ROLE                        # can read BRONZE, build SILVER/GOLD, cannot read TRUTH
+      warehouse: ORG_WH
+      database: ORG_CHART
+      schema: SILVER
+      threads: 4

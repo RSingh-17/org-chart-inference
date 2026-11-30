@@ -1,0 +1,13 @@
+company_id,archetype,noise_level,n_employees,n_dropped,n_unresolvable,n_regions
+c0001,hierarchical,low,176,3,13,1
+c0002,hierarchical,high,248,1,14,2
+c0003,flat_startup,medium,219,4,20,2
+c0004,flat_startup,medium,299,1,9,3
+c0005,matrix,high,289,2,27,3
+c0006,hierarchical,medium,557,0,17,3
+c0007,hierarchical,high,201,2,25,2
+c0008,regional,medium,803,0,24,2
+c0009,flat_startup,low,199,2,15,3
+c0010,hierarchical,medium,147,2,8,1
+c0011,regional,medium,251,0,9,2
+c0012,hierarchical,low,119,0,1,1

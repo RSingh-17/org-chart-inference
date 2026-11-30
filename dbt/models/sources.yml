@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Raw, messy tables exactly as loaded. The pipeline may read these; it may NOT read the truth schema.
+    database: ORG_CHART
+    schema: BRONZE
+    tables:
+      - name: employees
+        columns:
+          - name: person_id
+            tests: [unique, not_null]
+          - name: company_id
+            tests: [not_null]
+      - name: companies
+        columns:
+          - name: company_id
+            tests: [unique, not_null]

@@ -1,0 +1,12 @@
+data/full/
+__pycache__/
+*.pyc
+.env
+.venv/
+profiles.yml
+*.p8
+*.pem
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+logs/

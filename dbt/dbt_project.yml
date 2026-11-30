@@ -1,0 +1,21 @@
+name: org_chart
+version: '0.1.0'
+config-version: 2
+profile: org_chart            # must match the name at the top of ~/.dbt/profiles.yml
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+
+seeds:
+  org_chart:
+    +schema: mapping          # rules-as-data live in their own schema
+
+models:
+  org_chart:
+    silver:
+      +schema: silver
+      +materialized: table
+    gold:
+      +schema: gold
+      +materialized: table

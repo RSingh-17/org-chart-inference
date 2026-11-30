@@ -1,0 +1,48 @@
+version: 2
+
+# Tests on the mapping tables themselves: a duplicate or misspelt rule would silently change results.
+seeds:
+  - name: title_abbreviations
+    columns:
+      - name: token
+        tests: [unique, not_null]
+  - name: function_keywords
+    columns:
+      - name: phrase
+        tests: [unique, not_null]          # one phrase -> one function, so there are no ties to break
+      - name: function_name
+        tests:
+          - accepted_values:
+             arguments:
+              values: ['Engineering','Data','Product','Design','Sales','Marketing','Customer Success',
+                       'Support','Operations','Finance','People','Legal','Security','IT']
+  - name: rank_keywords
+    columns:
+      - name: phrase
+        tests: [unique, not_null]
+      - name: rank_level
+        tests:
+          - accepted_values:
+             arguments:
+              values: [0, 1, 2, 3, 4, 5, 6, 7]
+              quote: false
+  - name: exec_titles
+    columns:
+      - name: phrase
+        tests: [unique, not_null]
+  - name: ic_role_phrases
+    columns:
+      - name: phrase
+        tests: [unique, not_null]
+  - name: vague_titles
+    columns:
+      - name: title
+        tests: [unique, not_null]
+  - name: missing_title_values
+    columns:
+      - name: placeholder
+        tests: [unique, not_null]
+  - name: department_map
+    columns:
+      - name: department
+        tests: [unique, not_null]

@@ -1,0 +1,2 @@
+# Day 1 (generator, validator, tests) uses only the Python standard library.
+# Later days will add: dbt-snowflake, apache-airflow, pydantic, rapidfuzz, anthropic/openai, pytest

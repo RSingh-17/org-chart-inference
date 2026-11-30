@@ -1,0 +1,26 @@
+phrase,rank_level,confidence,note
+chief executive officer,0,high,
+ceo,0,high,
+managing director,0,medium,could be a divisional MD in real data
+president,0,medium,
+vice president,2,high,
+head of,2,high,
+head,2,medium,"""Head - Sales"" / ""Head, Data"": the word ""of"" is often dropped"
+ciso,2,medium,"C-level in many real companies; here they report to the CTO, so VP-level (judgement call)"
+chief data officer,2,medium,same judgement call as CISO
+chief legal officer,2,medium,same judgement call as CISO
+cio,2,medium,same judgement call as CISO
+director,3,high,
+general counsel,3,low,could be VP or Director level
+financial controller,3,low,ambiguous: Controller can be a Manager or a Director
+manager,4,high,
+controller,4,low,ambiguous (see financial controller)
+team lead,5,high,
+lead,5,medium,"""Lead Engineer"" = senior IC; ""Team Lead"" = first-line manager. Same rank"
+senior,5,high,
+staff,5,medium,
+principal,5,medium,
+junior,7,high,
+intern,7,high,
+trainee,7,high,
+associate,7,medium,

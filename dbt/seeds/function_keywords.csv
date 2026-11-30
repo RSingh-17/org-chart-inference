@@ -1,0 +1,93 @@
+phrase,function_name,weak
+engineering,Engineering,0
+software,Engineering,0
+backend,Engineering,0
+frontend,Engineering,0
+qa engineer,Engineering,0
+quality assurance,Engineering,0
+devops,Engineering,0
+site reliability,Engineering,0
+rnd,Engineering,0
+research and development,Engineering,0
+platform engineering,Engineering,0
+engineer,Engineering,1
+technology,Engineering,1
+data,Data,0
+analytics,Data,0
+machine learning,Data,0
+business intelligence,Data,0
+data science,Data,0
+product management,Product,0
+product manager,Product,0
+product owner,Product,0
+product analyst,Product,0
+product,Product,1
+design,Design,0
+designer,Design,0
+ux,Design,0
+ui,Design,0
+user experience,Design,0
+sales,Sales,0
+account executive,Sales,0
+business development,Sales,0
+revenue,Sales,0
+sales development,Sales,0
+sales engineer,Sales,0
+commercial,Sales,0
+marketing,Marketing,0
+demand generation,Marketing,0
+content marketer,Marketing,0
+growth,Marketing,0
+product marketing,Marketing,0
+customer success,Customer Success,0
+client success,Customer Success,0
+account management,Customer Success,0
+account manager,Customer Success,0
+onboarding,Customer Success,0
+client services,Customer Success,0
+support,Support,0
+customer support,Support,0
+technical support,Support,0
+service desk,Support,0
+operations,Operations,0
+supply chain,Operations,0
+logistics,Operations,0
+procurement,Operations,0
+fulfilment,Operations,0
+process specialist,Operations,0
+business operations,Operations,0
+finance,Finance,0
+financial,Finance,0
+accounting,Finance,0
+accountant,Finance,0
+fpa,Finance,0
+payroll,Finance,0
+controller,Finance,0
+accounts payable,Finance,0
+treasury,Finance,0
+people,People,0
+human resources,People,0
+recruiter,People,0
+talent,People,0
+people operations,People,0
+legal,Legal,0
+counsel,Legal,0
+paralegal,Legal,0
+compliance,Legal,0
+risk,Legal,0
+general counsel,Legal,0
+security,Security,0
+cybersecurity,Security,0
+grc,Security,0
+information security,Security,0
+it security,Security,0
+ciso,Security,0
+information technology,IT,0
+it,IT,0
+it support,IT,0
+systems administrator,IT,0
+network engineer,IT,0
+helpdesk,IT,0
+cio,IT,0
+it infrastructure,IT,0
+network engineering,IT,0

@@ -1,0 +1,13 @@
+company_id,company_name,domain,industry,hq_country,employee_count_band
+c0001,Cobalt Biosciences,cobaltbiosciences.com.au,Healthcare,US,100-199
+c0002,Northwind Collective,northwindcollective.io,Media & Marketing,US,200-499
+c0003,Willow Institute,willowinstitute.co,Education,US,200-499
+c0004,Bluepeak Pay,bluepeakpay.com.au,Fintech,AU,200-499
+c0005,Dawn Labs,dawnlabs.com,SaaS,US,200-499
+c0006,Nimbus Manufacturing,nimbusmanufacturing.com,Manufacturing,IE,500-999
+c0007,Zenith Retail,zenithretail.com,Retail & eCommerce,US,200-499
+c0008,Meridian Cloud,meridiancloud.co,SaaS,AU,500-999
+c0009,Meridian Commerce,meridiancommerce.com,Retail & eCommerce,SG,100-199
+c0010,Ion Outfitters,ionoutfitters.com.au,Retail & eCommerce,CA,100-199
+c0011,Beacon Learning,beaconlearning.com,Education,IE,200-499
+c0012,Pioneer Health,pioneerhealth.co,Healthcare,IN,100-199

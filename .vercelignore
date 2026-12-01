@@ -1,0 +1,10 @@
+data/
+raw/
+dbt/
+src/
+scripts/
+tests/
+docs/
+logs/
+Makefile
+requirements.txt

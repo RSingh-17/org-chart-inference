@@ -210,13 +210,13 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
   will-change: transform;
 }
 .chart-empty {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  position: relative;
+  margin: 120px auto 0;
+  max-width: 520px;
+  text-align: center;
   color: var(--muted);
   background: #fff;
-  padding: 12px 18px;
+  padding: 14px 20px;
   border: 1px solid var(--line);
   border-radius: 8px;
 }

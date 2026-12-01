@@ -58,6 +58,7 @@
       state.metrics = metrics;
       state.threshold = 0.65;
     } catch (err) {
+      setStyle($('tree'), { width: '100%' });
       $('tree').replaceChildren(h('p', 'chart-empty', 'No data found. Run scripts/export_app_data.py first. (' + err.message + ')'));
       return;
     }
@@ -389,6 +390,7 @@
 
     if (!g.roots.length) {
       state.layout = null;
+      setStyle(stage, { width: '100%', height: '100%' });
       stage.appendChild(h('p', 'chart-empty', 'No links are confident enough at this level. Lower the confidence slider.'));
       applyView();
       return;

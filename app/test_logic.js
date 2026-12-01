@@ -46,4 +46,31 @@ const cyc = [P('a', 'A', 'x', 'F', 2, 'b', 0.99), P('b', 'B', 'y', 'F', 3, 'a', 
 g = L.buildGraph(cyc, 0.5);
 assert.strictEqual(g.placed.size, 0);
 assert.strictEqual(L.confidenceClass(0.98), 'conf-high'); assert.strictEqual(L.confidenceClass(0.5), 'conf-low');
+// 7. visual org chart helpers: descendantCounts, collapseToDepth, edgeConfidenceTier, computeTreeLayout
+assert.strictEqual(L.edgeConfidenceTier(0.90), 'high');
+assert.strictEqual(L.edgeConfidenceTier(0.75), 'mid');
+assert.strictEqual(L.edgeConfidenceTier(0.50), 'low');
+assert.ok(L.departmentColor('Engineering').startsWith('#'));
+g = L.buildGraph(people, 0.3);
+const counts = L.descendantCounts(g);
+assert.strictEqual(counts.get('ceo'), 5);
+assert.strictEqual(counts.get('mgr'), 2);
+const col2 = L.collapseToDepth(g, 2);
+assert.ok(col2.has('vp') && !col2.has('ceo') && !col2.has('cto'));
+const layout = L.computeTreeLayout(g, col2);
+assert.strictEqual(layout.nodes.length, 3); // ceo -> cto -> vp (collapsed)
+assert.strictEqual(layout.edges.length, 2);
+assert.ok(layout.width > 0 && layout.height > 0);
+assert.ok(L.matchPeopleIds(people, 'ada').has('ceo'));
+// 8. 2-column spine layout for >= 4 leaf reports
+const bigTeam = [
+  P('ceo', 'Ada', 'CEO', 'Executive', 0, null, null, { d: 'top', ts: 'root' }),
+  P('a', 'A', 'Eng', 'Engineering', 6, 'ceo', 0.9, { tm: 'ceo' }),
+  P('b', 'B', 'Eng', 'Engineering', 6, 'ceo', 0.9, { tm: 'ceo' }),
+  P('c', 'C', 'Eng', 'Engineering', 6, 'ceo', 0.8, { tm: 'ceo' }),
+  P('d', 'D', 'Eng', 'Engineering', 6, 'ceo', 0.8, { tm: 'ceo' }),
+];
+const bigLayout = L.computeTreeLayout(L.buildGraph(bigTeam, 0.65), new Set());
+assert.strictEqual(bigLayout.nodes.length, 5);
+assert.ok(bigLayout.edges.some((e) => e.kind === 'spine-branch'));
 console.log('all logic tests passed');

@@ -8,49 +8,77 @@
 </head>
 <body>
   <header>
-    <h1>Org Chart Inference</h1>
-    <p class="sub">Who reports to whom, inferred from job titles alone. A wrong link is worse than no link,
-      so the model leaves people blank unless it is confident.</p>
+    <div class="header-row">
+      <div>
+        <h1>Org Chart Inference</h1>
+        <p class="sub">Who reports to whom, inferred from job titles alone. Explore confident links, inspect reporting chains, and grade against truth.</p>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button id="tab-btn-chart" class="tab active" role="tab">Org chart</button>
+        <button id="tab-btn-unplaced" class="tab" role="tab">Not placed</button>
+        <button id="tab-btn-accuracy" class="tab" role="tab">Accuracy</button>
+      </nav>
+    </div>
   </header>
 
   <div class="layout">
     <aside class="panel">
       <label for="company-search">Company</label>
       <input id="company-search" type="search" placeholder="Search companies or industries" autocomplete="off">
-      <select id="company-select" size="10" aria-label="Companies"></select>
+      <select id="company-select" size="8" aria-label="Companies"></select>
       <div id="company-meta" class="meta"></div>
 
       <hr>
-      <label for="threshold">Confidence needed to show a manager: <strong id="threshold-label"></strong></label>
+      <label for="threshold">Confidence threshold: <strong id="threshold-label"></strong></label>
       <input id="threshold" type="range" min="0.3" max="0.995" step="0.005">
-      <p class="hint">Lower it to see more links, and more mistakes.</p>
+      <div class="presets">
+        <button type="button" class="preset-btn" data-tau="0.65">65% Explore</button>
+        <button type="button" class="preset-btn" data-tau="0.85">85% Balanced</button>
+        <button type="button" class="preset-btn" data-tau="default">97.1% Strict</button>
+      </div>
+      <p class="hint">Lower it to see more links (and more mistakes).</p>
 
       <label class="check"><input id="truth" type="checkbox"> Overlay the true org chart (grade the model)</label>
 
-      <div class="legend">
-        <span class="chip conf-high">97%+ sure</span>
-        <span class="chip conf-mid">90-97%</span>
-        <span class="chip conf-low">under 90%</span>
-      </div>
+      <hr>
+      <label for="find" class="find-label">Ask: who is the ...?</label>
+      <input id="find" type="search" placeholder="e.g. head of security or data" autocomplete="off">
+      <div id="find-results"></div>
     </aside>
 
     <main>
-      <nav class="tabs" role="tablist">
-        <button id="tab-btn-chart" class="tab active" role="tab">Org chart</button>
-        <button id="tab-btn-unplaced" class="tab" role="tab">Not placed</button>
-        <button id="tab-btn-accuracy" class="tab" role="tab">Accuracy</button>
-      </nav>
-
       <section id="tab-chart">
-        <label for="find" class="find-label">Ask: who is the ...? Type a role, for example <em>head of security</em> or <em>data</em></label>
-        <input id="find" type="search" placeholder="Find a role or team" autocomplete="off">
-        <div id="find-results"></div>
         <div id="summary" class="summary"></div>
-        <div class="tree-tools">
-          <button id="expand-all" class="small">Expand all</button>
-          <button id="collapse-all" class="small">Collapse all</button>
+        <div id="chart-viewport" class="chart-viewport">
+          <div class="chart-toolbar" role="toolbar" aria-label="Org chart controls">
+            <div class="tb-group">
+              <button id="zoom-in" class="tb-btn tb-icon" title="Zoom in" aria-label="Zoom in">+</button>
+              <button id="zoom-out" class="tb-btn tb-icon" title="Zoom out" aria-label="Zoom out">-</button>
+              <button id="zoom-fit" class="tb-btn" title="Fit chart to view">Fit</button>
+            </div>
+            <div class="tb-sep"></div>
+            <button id="expand-all" class="tb-btn">Expand All</button>
+            <button id="depth-btn" class="tb-btn" title="Set visible tree depth">Depth 2</button>
+            <button id="collapse-all" class="tb-btn tb-subtle" title="Collapse all nodes">Collapse</button>
+            <div class="tb-sep"></div>
+            <div class="tb-search-wrap">
+              <input id="highlight-name" class="tb-search" type="search" placeholder="Highlight name" autocomplete="off" aria-label="Highlight name">
+              <span class="tb-search-icon" aria-hidden="true">&#128269;</span>
+            </div>
+          </div>
+
+          <div id="tree" class="tree chart-stage"></div>
+
+          <aside id="inspector" class="inspector" hidden aria-label="Person inspector"></aside>
+
+          <div id="chart-legend" class="chart-legend">
+            <span class="leg-item"><span class="leg-dot leg-high"></span>&ge;85% Conf</span>
+            <span class="leg-item"><span class="leg-dash leg-mid"></span>65&ndash;84% Conf</span>
+            <span id="leg-low-wrap" class="leg-item" hidden><span class="leg-dash leg-low"></span>&lt;65% Conf</span>
+            <span class="leg-sep"></span>
+            <span class="leg-hint">Click any card to inspect &bull; Click badge [+N] to expand/collapse &bull; Drag to pan, scroll to zoom</span>
+          </div>
         </div>
-        <div id="tree" class="tree"></div>
       </section>
 
       <section id="tab-unplaced" hidden>

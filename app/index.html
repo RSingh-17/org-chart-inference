@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Org Chart Inference</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Org Chart Inference</h1>
+    <p class="sub">Who reports to whom, inferred from job titles alone. A wrong link is worse than no link,
+      so the model leaves people blank unless it is confident.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="panel">
+      <label for="company-search">Company</label>
+      <input id="company-search" type="search" placeholder="Search companies or industries" autocomplete="off">
+      <select id="company-select" size="10" aria-label="Companies"></select>
+      <div id="company-meta" class="meta"></div>
+
+      <hr>
+      <label for="threshold">Confidence needed to show a manager: <strong id="threshold-label"></strong></label>
+      <input id="threshold" type="range" min="0.3" max="0.995" step="0.005">
+      <p class="hint">Lower it to see more links, and more mistakes.</p>
+
+      <label class="check"><input id="truth" type="checkbox"> Overlay the true org chart (grade the model)</label>
+
+      <div class="legend">
+        <span class="chip conf-high">97%+ sure</span>
+        <span class="chip conf-mid">90-97%</span>
+        <span class="chip conf-low">under 90%</span>
+      </div>
+    </aside>
+
+    <main>
+      <nav class="tabs" role="tablist">
+        <button id="tab-btn-chart" class="tab active" role="tab">Org chart</button>
+        <button id="tab-btn-unplaced" class="tab" role="tab">Not placed</button>
+        <button id="tab-btn-accuracy" class="tab" role="tab">Accuracy</button>
+      </nav>
+
+      <section id="tab-chart">
+        <label for="find" class="find-label">Ask: who is the ...? Type a role, for example <em>head of security</em> or <em>data</em></label>
+        <input id="find" type="search" placeholder="Find a role or team" autocomplete="off">
+        <div id="find-results"></div>
+        <div id="summary" class="summary"></div>
+        <div class="tree-tools">
+          <button id="expand-all" class="small">Expand all</button>
+          <button id="collapse-all" class="small">Collapse all</button>
+        </div>
+        <div id="tree" class="tree"></div>
+      </section>
+
+      <section id="tab-unplaced" hidden>
+        <p class="note">These people have no shown manager at the current confidence level. For each one, the reason is shown,
+          with the model's closest guess when it has one.</p>
+        <input id="unplaced-filter" type="search" placeholder="Filter by name, title or reason" autocomplete="off">
+        <div id="unplaced-list"></div>
+      </section>
+
+      <section id="tab-accuracy" hidden>
+        <div id="accuracy"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    All companies and people are synthetic. Built with dbt on Snowflake; this page only reads precomputed results.
+  </footer>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

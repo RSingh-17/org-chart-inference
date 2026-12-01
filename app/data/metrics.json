@@ -1,0 +1,474 @@
+{
+ "default_tau": 0.9709598853868195,
+ "companies": 520,
+ "people": 146283,
+ "decision_counts": {
+  "low": 116449,
+  "edge": 12837,
+  "title": 16338,
+  "top": 507,
+  "nocand": 152
+ },
+ "heldout": {
+  "companies": 208,
+  "people": 57834,
+  "curve": [
+   {
+    "threshold": 0.3,
+    "edges_given": 27476,
+    "correct": 17770,
+    "wrong": 9706,
+    "precision": 0.6467,
+    "coverage": 0.3162,
+    "wrong_per_1000_people": 168.43
+   },
+   {
+    "threshold": 0.4,
+    "edges_given": 23421,
+    "correct": 16420,
+    "wrong": 7001,
+    "precision": 0.7011,
+    "coverage": 0.2922,
+    "wrong_per_1000_people": 121.49
+   },
+   {
+    "threshold": 0.5,
+    "edges_given": 20100,
+    "correct": 15122,
+    "wrong": 4978,
+    "precision": 0.7523,
+    "coverage": 0.2691,
+    "wrong_per_1000_people": 86.38
+   },
+   {
+    "threshold": 0.6,
+    "edges_given": 17828,
+    "correct": 14171,
+    "wrong": 3657,
+    "precision": 0.7949,
+    "coverage": 0.2522,
+    "wrong_per_1000_people": 63.46
+   },
+   {
+    "threshold": 0.7,
+    "edges_given": 15220,
+    "correct": 13172,
+    "wrong": 2048,
+    "precision": 0.8654,
+    "coverage": 0.2344,
+    "wrong_per_1000_people": 35.54
+   },
+   {
+    "threshold": 0.8,
+    "edges_given": 12944,
+    "correct": 11760,
+    "wrong": 1184,
+    "precision": 0.9085,
+    "coverage": 0.2093,
+    "wrong_per_1000_people": 20.55
+   },
+   {
+    "threshold": 0.85,
+    "edges_given": 12701,
+    "correct": 11571,
+    "wrong": 1130,
+    "precision": 0.911,
+    "coverage": 0.2059,
+    "wrong_per_1000_people": 19.61
+   },
+   {
+    "threshold": 0.9,
+    "edges_given": 10236,
+    "correct": 9673,
+    "wrong": 563,
+    "precision": 0.945,
+    "coverage": 0.1721,
+    "wrong_per_1000_people": 9.77
+   },
+   {
+    "threshold": 0.93,
+    "edges_given": 8974,
+    "correct": 8658,
+    "wrong": 316,
+    "precision": 0.9648,
+    "coverage": 0.1541,
+    "wrong_per_1000_people": 5.48
+   },
+   {
+    "threshold": 0.95,
+    "edges_given": 5954,
+    "correct": 5774,
+    "wrong": 180,
+    "precision": 0.9698,
+    "coverage": 0.1028,
+    "wrong_per_1000_people": 3.12
+   },
+   {
+    "threshold": 0.97,
+    "edges_given": 5130,
+    "correct": 5084,
+    "wrong": 46,
+    "precision": 0.991,
+    "coverage": 0.0905,
+    "wrong_per_1000_people": 0.8
+   },
+   {
+    "threshold": 0.98,
+    "edges_given": 4914,
+    "correct": 4871,
+    "wrong": 43,
+    "precision": 0.9912,
+    "coverage": 0.0867,
+    "wrong_per_1000_people": 0.75
+   },
+   {
+    "threshold": 0.99,
+    "edges_given": 2288,
+    "correct": 2264,
+    "wrong": 24,
+    "precision": 0.9895,
+    "coverage": 0.0403,
+    "wrong_per_1000_people": 0.42
+   }
+  ],
+  "calibration": [
+   {
+    "from": 0,
+    "to": 0.3,
+    "n": 23641,
+    "right": 0.1513
+   },
+   {
+    "from": 0.3,
+    "to": 0.5,
+    "n": 7376,
+    "right": 0.359
+   },
+   {
+    "from": 0.5,
+    "to": 0.7,
+    "n": 4880,
+    "right": 0.3996
+   },
+   {
+    "from": 0.7,
+    "to": 0.8,
+    "n": 2276,
+    "right": 0.6204
+   },
+   {
+    "from": 0.8,
+    "to": 0.9,
+    "n": 2708,
+    "right": 0.7707
+   },
+   {
+    "from": 0.9,
+    "to": 0.95,
+    "n": 4282,
+    "right": 0.9106
+   },
+   {
+    "from": 0.95,
+    "to": 1.0,
+    "n": 5954,
+    "right": 0.9698
+   }
+  ],
+  "by_seniority": [
+   {
+    "rank": 1,
+    "name": "C-level",
+    "true_edges": 654,
+    "edges_given": 626,
+    "correct": 626,
+    "precision": 1.0,
+    "found": 0.9572
+   },
+   {
+    "rank": 2,
+    "name": "VP / Head",
+    "true_edges": 488,
+    "edges_given": 13,
+    "correct": 13,
+    "precision": 1.0,
+    "found": 0.0266
+   },
+   {
+    "rank": 3,
+    "name": "Director",
+    "true_edges": 3103,
+    "edges_given": 92,
+    "correct": 92,
+    "precision": 1.0,
+    "found": 0.0296
+   },
+   {
+    "rank": 4,
+    "name": "Manager",
+    "true_edges": 4607,
+    "edges_given": 1408,
+    "correct": 1406,
+    "precision": 0.9986,
+    "found": 0.3052
+   },
+   {
+    "rank": 5,
+    "name": "Lead / Senior IC",
+    "true_edges": 8283,
+    "edges_given": 1644,
+    "correct": 1615,
+    "precision": 0.9824,
+    "found": 0.195
+   },
+   {
+    "rank": 6,
+    "name": "IC",
+    "true_edges": 23235,
+    "edges_given": 1103,
+    "correct": 1088,
+    "precision": 0.9864,
+    "found": 0.0468
+   },
+   {
+    "rank": 7,
+    "name": "Junior",
+    "true_edges": 9590,
+    "edges_given": 180,
+    "correct": 180,
+    "precision": 1.0,
+    "found": 0.0188
+   }
+  ]
+ },
+ "all": {
+  "curve": [
+   {
+    "threshold": 0.3,
+    "edges_given": 68815,
+    "correct": 44905,
+    "wrong": 23910,
+    "precision": 0.6525,
+    "coverage": 0.317,
+    "wrong_per_1000_people": 164.03
+   },
+   {
+    "threshold": 0.4,
+    "edges_given": 58571,
+    "correct": 41353,
+    "wrong": 17218,
+    "precision": 0.706,
+    "coverage": 0.2919,
+    "wrong_per_1000_people": 118.12
+   },
+   {
+    "threshold": 0.5,
+    "edges_given": 50268,
+    "correct": 37922,
+    "wrong": 12346,
+    "precision": 0.7544,
+    "coverage": 0.2677,
+    "wrong_per_1000_people": 84.7
+   },
+   {
+    "threshold": 0.6,
+    "edges_given": 44381,
+    "correct": 35547,
+    "wrong": 8834,
+    "precision": 0.801,
+    "coverage": 0.251,
+    "wrong_per_1000_people": 60.61
+   },
+   {
+    "threshold": 0.7,
+    "edges_given": 37908,
+    "correct": 32862,
+    "wrong": 5046,
+    "precision": 0.8669,
+    "coverage": 0.232,
+    "wrong_per_1000_people": 34.62
+   },
+   {
+    "threshold": 0.8,
+    "edges_given": 32526,
+    "correct": 29406,
+    "wrong": 3120,
+    "precision": 0.9041,
+    "coverage": 0.2076,
+    "wrong_per_1000_people": 21.4
+   },
+   {
+    "threshold": 0.85,
+    "edges_given": 31860,
+    "correct": 28903,
+    "wrong": 2957,
+    "precision": 0.9072,
+    "coverage": 0.204,
+    "wrong_per_1000_people": 20.29
+   },
+   {
+    "threshold": 0.9,
+    "edges_given": 25774,
+    "correct": 24252,
+    "wrong": 1522,
+    "precision": 0.9409,
+    "coverage": 0.1712,
+    "wrong_per_1000_people": 10.44
+   },
+   {
+    "threshold": 0.93,
+    "edges_given": 22500,
+    "correct": 21636,
+    "wrong": 864,
+    "precision": 0.9616,
+    "coverage": 0.1527,
+    "wrong_per_1000_people": 5.93
+   },
+   {
+    "threshold": 0.95,
+    "edges_given": 15083,
+    "correct": 14563,
+    "wrong": 520,
+    "precision": 0.9655,
+    "coverage": 0.1028,
+    "wrong_per_1000_people": 3.57
+   },
+   {
+    "threshold": 0.97,
+    "edges_given": 12999,
+    "correct": 12805,
+    "wrong": 194,
+    "precision": 0.9851,
+    "coverage": 0.0904,
+    "wrong_per_1000_people": 1.33
+   },
+   {
+    "threshold": 0.98,
+    "edges_given": 12477,
+    "correct": 12315,
+    "wrong": 162,
+    "precision": 0.987,
+    "coverage": 0.0869,
+    "wrong_per_1000_people": 1.11
+   },
+   {
+    "threshold": 0.99,
+    "edges_given": 5974,
+    "correct": 5914,
+    "wrong": 60,
+    "precision": 0.99,
+    "coverage": 0.0418,
+    "wrong_per_1000_people": 0.41
+   }
+  ],
+  "calibration": [
+   {
+    "from": 0,
+    "to": 0.3,
+    "n": 60471,
+    "right": 0.1473
+   },
+   {
+    "from": 0.3,
+    "to": 0.5,
+    "n": 18547,
+    "right": 0.3765
+   },
+   {
+    "from": 0.5,
+    "to": 0.7,
+    "n": 12360,
+    "right": 0.4094
+   },
+   {
+    "from": 0.7,
+    "to": 0.8,
+    "n": 5382,
+    "right": 0.6421
+   },
+   {
+    "from": 0.8,
+    "to": 0.9,
+    "n": 6752,
+    "right": 0.7633
+   },
+   {
+    "from": 0.9,
+    "to": 0.95,
+    "n": 10691,
+    "right": 0.9063
+   },
+   {
+    "from": 0.95,
+    "to": 1.0,
+    "n": 15083,
+    "right": 0.9655
+   }
+  ],
+  "by_seniority": [
+   {
+    "rank": 1,
+    "name": "C-level",
+    "true_edges": 1671,
+    "edges_given": 1620,
+    "correct": 1620,
+    "precision": 1.0,
+    "found": 0.9695
+   },
+   {
+    "rank": 2,
+    "name": "VP / Head",
+    "true_edges": 1200,
+    "edges_given": 35,
+    "correct": 35,
+    "precision": 1.0,
+    "found": 0.0292
+   },
+   {
+    "rank": 3,
+    "name": "Director",
+    "true_edges": 7696,
+    "edges_given": 229,
+    "correct": 223,
+    "precision": 0.9738,
+    "found": 0.029
+   },
+   {
+    "rank": 4,
+    "name": "Manager",
+    "true_edges": 11581,
+    "edges_given": 3666,
+    "correct": 3647,
+    "precision": 0.9948,
+    "found": 0.3149
+   },
+   {
+    "rank": 5,
+    "name": "Lead / Senior IC",
+    "true_edges": 20958,
+    "edges_given": 4124,
+    "correct": 4043,
+    "precision": 0.9804,
+    "found": 0.1929
+   },
+   {
+    "rank": 6,
+    "name": "IC",
+    "true_edges": 58313,
+    "edges_given": 2718,
+    "correct": 2652,
+    "precision": 0.9757,
+    "found": 0.0455
+   },
+   {
+    "rank": 7,
+    "name": "Junior",
+    "true_edges": 24427,
+    "edges_given": 445,
+    "correct": 442,
+    "precision": 0.9933,
+    "found": 0.0181
+   }
+  ]
+ }
+}

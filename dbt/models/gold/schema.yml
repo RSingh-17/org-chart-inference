@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: gold_manager_scores
+    description: Every candidate manager (plus a "nobody" option) with a score and a probability.
+    columns:
+      - name: probability
+        tests: [not_null]
+
+  - name: gold_org_edges
+    description: One row per person - the inferred manager and confidence, or a blank with the reason.
+    columns:
+      - name: person_id
+        tests: [unique, not_null]
+      - name: decision
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['edge', 'top of company', 'blank: title not understood',
+                         'blank: no candidate managers', 'blank: not confident enough']

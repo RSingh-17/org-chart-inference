@@ -56,3 +56,10 @@ seeds:
               arguments:
                 values: ['Engineering','Data','Product','Design','Sales','Marketing','Customer Success',
                          'Support','Operations','Finance','People','Legal','Security','IT']
+
+  - name: manager_scoring_weights
+    columns:
+      - name: feature
+        tests: [unique, not_null]
+      - name: weight
+        tests: [not_null]

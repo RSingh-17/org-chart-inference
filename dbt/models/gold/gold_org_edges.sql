@@ -27,6 +27,7 @@ select
     e.rank_level,
     case when b.confidence >= {{ var('min_confidence') }} then b.manager_id end as manager_id,
     case when b.confidence >= {{ var('min_confidence') }} then b.candidate_type end as manager_source,
+    b.manager_id as best_candidate_id,
     b.confidence as best_candidate_confidence,
     case
         when e.rank_level = 0 then 'top of company'

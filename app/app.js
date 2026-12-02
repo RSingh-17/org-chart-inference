@@ -404,7 +404,7 @@
         setStyle(dot, { background: L.departmentColor(d) });
         btn.appendChild(dot);
       }
-      btn.appendChild(document.createTextNode(d));
+      btn.appendChild(h('span', '', d));
       btn.addEventListener('click', () => {
         state.deptFilter = d;
         renderDeptBar();

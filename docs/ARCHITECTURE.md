@@ -233,7 +233,7 @@ Companies are split by number. Final claims are made on freshly generated datase
 
 ## 8. Deployment
 
-GitHub repository, public. The website is a static site (`app/`) deployed on Vercel from the repository. It reads precomputed JSON, calls no APIs and holds no secrets.
+GitHub repository, public. The website is a static site (`app/`) deployed on Vercel (`https://org-chart-inference-ten.vercel.app/`) via `vercel.json` (`outputDirectory: "app"`) and `.vercelignore` (which excludes `/data/`, `/raw/`, `/dbt/`, `/src/`, `/scripts/`, `/tests/`, and `/docs/` while keeping `app/data/`). It reads precomputed JSON, calls no APIs and holds no secrets.
 App data is regenerated with `dbt/analyses/export_for_app.sql` (run in Snowsight as the eval role) and `scripts/export_app_data.py`.
 
 ## 9. Design decisions and trade-offs

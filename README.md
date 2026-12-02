@@ -32,7 +32,7 @@ make validate        # structural checks and dataset statistics
 make eval-titles     # accuracy of the title parser against the hidden truth
 ```
 
-Warehouse part (needs a Snowflake account): load `data/full/bronze` into `BRONZE` and `data/full/truth` into `TRUTH`, set up `~/.dbt/profiles.yml`
+Warehouse and research steps use `pip install -r requirements.txt` (`numpy`, `scipy`, `dbt-core`, `dbt-snowflake`). Warehouse part (needs a Snowflake account): load `data/full/bronze` into `BRONZE` and `data/full/truth` into `TRUTH`, set up `~/.dbt/profiles.yml`
 from `dbt/profiles.yml.example`, then `cd dbt && dbt build`. App data: run `dbt/analyses/export_for_app.sql`, save the CSV as `raw/edges.csv`, then
 `python3 scripts/export_app_data.py raw/edges.csv app/data` and open `app/` with `python3 -m http.server`.
 

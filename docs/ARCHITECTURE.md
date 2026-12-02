@@ -1,52 +1,52 @@
 # Architecture
 
 High-level design first, then the low-level design: data model, every dbt model and seed, the algorithms, security, testing and deployment.
-Diagrams are Mermaid, so GitHub draws them directly. For an interactive visual explorer, open [`docs/project_architecture.html`](project_architecture.html).
+Diagrams are Mermaid, so GitHub draws them directly.
 
 ## 0. Complete end-to-end project flowchart
 
 ```mermaid
 flowchart TB
-  subgraph GEN["1. Synthetic Data Generator (Python stdlib)"]
-    G1["Tree & Title Builder<br/>520 companies, ~146k people"] --> G2["Noise & Traps<br/>typos, gaps, dropped managers"]
-    G2 --> BRONZE["BRONZE CSVs<br/>shuffled, no truth"]
-    G1 --> TRUTH["TRUTH CSVs<br/>hidden answer key"]
+  subgraph GEN["🐍 1. Synthetic Data Generator (Python stdlib)"]
+    G1["🌲 Tree & Title Builder\n520 companies · ~146k people"] --> G2["⚡ Noise & Traps\ntypos · gaps · dropped managers"]
+    G2 --> BRONZE["📥 BRONZE CSVs\nshuffled · no truth"]
+    G1 --> TRUTH["🔒 TRUTH CSVs\nhidden answer key"]
     G2 --> TRUTH
   end
 
-  subgraph RES["2. Offline Research & Training (SciPy)"]
-    R1["Split 30% Train / 30% Val / 40% Held-Out<br/>+ fresh seeds 777 & 2024"] --> R2["Fit 27 weights on 23 signals<br/>pick 0.971 cut-off"]
+  subgraph RES["🔬 2. Offline Research & Training (SciPy)"]
+    R1["📊 Split 30% Train / 30% Val / 40% Held-Out\n+ fresh seeds 777 & 2024"] --> R2["⚖️ Fit 27 Weights on 23 Signals\npick 0.971 cut-off"]
     R2 -->|"manager_scoring_weights.csv"| SEEDS
   end
 
-  subgraph DBT["3. Snowflake + dbt Core (Pipeline Role — cannot read TRUTH)"]
-    SEEDS["MAPPING Schema<br/>10 rule seeds as data"]
-    subgraph S1["SILVER: Title Parsing"]
-      T1["title_text_inputs (~40k)"] --> T2["normalised & tokens + 1-slip typo repair"]
-      T2 --> T3["function & rank + silver_title_parsed"]
-      T3 --> T4["silver_employees_parsed"]
+  subgraph DBT["❄️ 3. Snowflake + dbt Core (Pipeline Role — zero access to TRUTH)"]
+    SEEDS["📋 MAPPING Schema\n10 rule seeds as data"]
+    subgraph S1["🥈 SILVER: Title Parsing"]
+      T1["🔤 title_text_inputs (~40k)"] --> T2["🧹 normalised & tokens\n+ 1-slip typo repair"]
+      T2 --> T3["🏷️ function & rank\n+ silver_title_parsed"]
+      T3 --> T4["👤 silver_employees_parsed"]
     end
-    subgraph S2["SILVER: Candidates & Features"]
-      T4 --> C1["silver_manager_candidates<br/>same co, gap <= 4, CEO/C-level"]
-      C1 --> C2["silver_manager_seekers &<br/>23 candidate features"]
+    subgraph S2["🥈 SILVER: Candidates & Features"]
+      T4 --> C1["🔍 silver_manager_candidates\nsame co · gap <= 4 · CEO/C-level"]
+      C1 --> C2["🎯 silver_manager_seekers\n+ 23 candidate features"]
     end
-    subgraph GLD["GOLD: Scoring & Abstention"]
-      C2 --> GO1["gold_manager_scores<br/>softmax + nobody option"]
-      GO1 --> GO2{"p >= 0.971?"}
-      GO2 -- "yes" --> GO3["gold_org_edges: Show link"]
-      GO2 -- "no" --> GO4["gold_org_edges: Blank + reason"]
+    subgraph GLD["🥇 GOLD: Scoring & Abstention"]
+      C2 --> GO1["🧮 gold_manager_scores\nsoftmax + nobody option"]
+      GO1 --> GO2{"🎚️ p >= 0.971?"}
+      GO2 -- "✅ yes" --> GO3["✅ gold_org_edges\nShow link (98.7% prec)"]
+      GO2 -- "🚫 no" --> GO4["🚫 gold_org_edges\nBlank + reason"]
     end
     SEEDS --> T2
     SEEDS --> T3
     SEEDS --> GO1
   end
 
-  subgraph EXP["4. Eval & Static Packaging (Eval Role)"]
-    E1["Snowsight: export_for_app.sql<br/>joins GOLD + TRUTH -> raw/edges.csv"] --> E2["scripts/export_app_data.py<br/>builds 522 JSONs in app/data/ (~24 MB)"]
+  subgraph EXP["🛡️ 4. Eval & Static Packaging (Eval Role)"]
+    E1["🔐 Snowsight: export_for_app.sql\njoins GOLD + TRUTH → raw/edges.csv"] --> E2["📦 scripts/export_app_data.py\n522 JSONs in app/data/ (~24 MB)"]
   end
 
-  subgraph WEB["5. Vercel Static Site (app/ & vercel.json)"]
-    W1["org-chart-inference-ten.vercel.app<br/>Pan/zoom SVG tree, Inspector, Truth overlay, Accuracy"]
+  subgraph WEB["🌐 5. Vercel Static Site (app/ & vercel.json)"]
+    W1["🚀 org-chart-inference-ten.vercel.app\nPan/zoom tree · Inspector · Truth overlay · Accuracy"]
   end
 
   BRONZE --> T1
@@ -55,6 +55,33 @@ flowchart TB
   GO4 --> E1
   TRUTH -.->|"Eval role only"| E1
   E2 --> W1
+
+  classDef blueBox fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a,rx:8,ry:8
+  classDef redBox fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d,rx:8,ry:8
+  classDef amberBox fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#78350f,rx:8,ry:8
+  classDef purpleBox fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#4c1d95,rx:8,ry:8
+  classDef skyBox fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0c4a6e,rx:8,ry:8
+  classDef greenBox fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d,rx:8,ry:8
+  classDef slateBox fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,rx:8,ry:8
+  classDef indigoBox fill:#e0e7ff,stroke:#4f46e5,stroke-width:2px,color:#312e81,rx:8,ry:8
+
+  class G1,G2,BRONZE blueBox
+  class TRUTH,E1 redBox
+  class R1,R2,GO2 amberBox
+  class SEEDS purpleBox
+  class T1,T2,T3,T4,C1,C2 skyBox
+  class GO1,GO3 greenBox
+  class GO4,E2 slateBox
+  class W1 indigoBox
+
+  style GEN fill:#eff6ff,stroke:#60a5fa,stroke-width:2px,color:#1e40af
+  style RES fill:#fffbeb,stroke:#fbbf24,stroke-width:2px,color:#92400e
+  style DBT fill:#f0fdf4,stroke:#4ade80,stroke-width:2px,color:#166534
+  style S1 fill:#f0f9ff,stroke:#38bdf8,stroke-width:1.5px,color:#0369a1
+  style S2 fill:#f0f9ff,stroke:#38bdf8,stroke-width:1.5px,color:#0369a1
+  style GLD fill:#ecfdf5,stroke:#34d399,stroke-width:1.5px,color:#047857
+  style EXP fill:#fef2f2,stroke:#f87171,stroke-width:2px,color:#991b1b
+  style WEB fill:#eef2ff,stroke:#818cf8,stroke-width:2px,color:#3730a3
 ```
 
 ## 1. High-level design

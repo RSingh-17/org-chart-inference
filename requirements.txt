@@ -1,2 +1,9 @@
-# Day 1 (generator, validator, tests) uses only the Python standard library.
-# Later days will add: dbt-snowflake, apache-airflow, pydantic, rapidfuzz, anthropic/openai, pytest
+# Core generator, title parser, exporter, and tests (src/, scripts/, tests/) use the Python standard library only.
+
+# Offline scoring feature extraction, weight training, and unseen evaluation (research/)
+numpy>=1.26
+scipy>=1.11
+
+# Snowflake warehouse transformations and tests (dbt/)
+dbt-core>=1.8
+dbt-snowflake>=1.8

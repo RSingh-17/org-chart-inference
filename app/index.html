@@ -9,9 +9,17 @@
 <body>
   <header>
     <div class="header-row">
-      <div>
-        <h1>Org Chart Inference</h1>
-        <p class="sub">Who reports to whom, inferred from job titles alone. Explore confident links, inspect reporting chains, and grade against truth.</p>
+      <div class="brand-wrap">
+        <button id="toggle-sidebar" type="button" class="sidebar-toggle" title="Show or hide controls sidebar" aria-label="Toggle controls sidebar">&#9776;</button>
+        <div class="brand-icon" aria-hidden="true">OC</div>
+        <div>
+          <div class="brand-title-row">
+            <h1>Org Chart Inference</h1>
+            <span id="dataset-badge" class="dataset-badge">520 companies &middot; 146k people</span>
+            <span id="accuracy-badge" class="accuracy-badge">98.7% strict precision</span>
+          </div>
+          <p class="sub">Who reports to whom, inferred from job titles alone. Click any card to inspect, or double-click a leader to focus on their team.</p>
+        </div>
       </div>
       <nav class="tabs" role="tablist">
         <button id="tab-btn-chart" class="tab active" role="tab">Org chart</button>
@@ -21,70 +29,124 @@
     </div>
   </header>
 
-  <div class="layout">
-    <aside class="panel">
-      <label for="company-search">Company</label>
-      <input id="company-search" type="search" placeholder="Search companies or industries" autocomplete="off">
-      <select id="company-select" size="8" aria-label="Companies"></select>
-      <div id="company-meta" class="meta"></div>
-
-      <hr>
-      <label for="threshold">Confidence threshold: <strong id="threshold-label"></strong></label>
-      <input id="threshold" type="range" min="0.3" max="0.995" step="0.005">
-      <div class="presets">
-        <button type="button" class="preset-btn" data-tau="0.65">65% Explore</button>
-        <button type="button" class="preset-btn" data-tau="0.85">85% Balanced</button>
-        <button type="button" class="preset-btn" data-tau="default">97.1% Strict</button>
+  <div id="app-layout" class="layout">
+    <aside id="sidebar-panel" class="panel">
+      <div class="panel-sec">
+        <div class="label-row">
+          <label for="company-search">Company</label>
+          <span id="company-count" class="count-pill">520</span>
+        </div>
+        <input id="company-search" type="search" placeholder="Search 520 companies or industries..." autocomplete="off">
+        <select id="company-select" size="8" aria-label="Companies"></select>
+        <div id="company-meta" class="meta"></div>
       </div>
-      <p class="hint">Lower it to see more links (and more mistakes).</p>
 
-      <label class="check"><input id="truth" type="checkbox"> Overlay the true org chart (grade the model)</label>
+      <div class="panel-sec">
+        <div class="label-row">
+          <label for="threshold">Confidence threshold</label>
+          <strong id="threshold-label" class="thresh-pill">65.0%</strong>
+        </div>
+        <input id="threshold" type="range" min="0.3" max="0.995" step="0.005">
+        <div class="presets">
+          <button type="button" class="preset-btn" data-tau="0.65">Explore 65%</button>
+          <button type="button" class="preset-btn" data-tau="0.85">Balanced 85%</button>
+          <button type="button" class="preset-btn" data-tau="default">Strict 97%</button>
+        </div>
+        <p class="hint">Lower threshold shows more reporting links; higher threshold keeps only near-certain links.</p>
 
-      <hr>
-      <label for="find" class="find-label">Ask: who is the ...?</label>
-      <input id="find" type="search" placeholder="e.g. head of security or data" autocomplete="off">
-      <div id="find-results"></div>
+        <label class="check truth-box">
+          <input id="truth" type="checkbox">
+          <span>Compare with real org chart <small class="muted-inline">(grade accuracy)</small></span>
+        </label>
+      </div>
+
+      <div class="panel-sec panel-sec-last">
+        <label for="find" class="find-label">Find a person or role</label>
+        <input id="find" type="search" placeholder="e.g. head of security, data, CTO" autocomplete="off">
+        <div id="find-results"></div>
+      </div>
     </aside>
 
     <main>
       <section id="tab-chart">
-        <div id="summary" class="summary"></div>
-        <div id="chart-viewport" class="chart-viewport">
-          <div class="chart-toolbar" role="toolbar" aria-label="Org chart controls">
-            <div class="tb-group">
-              <button id="zoom-in" class="tb-btn tb-icon" title="Zoom in" aria-label="Zoom in">+</button>
-              <button id="zoom-out" class="tb-btn tb-icon" title="Zoom out" aria-label="Zoom out">-</button>
-              <button id="zoom-fit" class="tb-btn" title="Fit chart to view">Fit</button>
+        <div class="top-strip">
+          <div class="kpi-strip">
+            <div class="kpi-card">
+              <div class="kpi-label">People Placed</div>
+              <div id="kpi-placed" class="kpi-val">--</div>
+              <div id="kpi-placed-sub" class="kpi-sub">in visible hierarchy</div>
             </div>
-            <div class="tb-sep"></div>
-            <button id="expand-all" class="tb-btn">Expand All</button>
-            <button id="depth-btn" class="tb-btn" title="Set visible tree depth">Depth 2</button>
-            <button id="collapse-all" class="tb-btn tb-subtle" title="Collapse all nodes">Collapse</button>
-            <div class="tb-sep"></div>
-            <div class="tb-search-wrap">
-              <input id="highlight-name" class="tb-search" type="search" placeholder="Highlight name" autocomplete="off" aria-label="Highlight name">
-              <span class="tb-search-icon" aria-hidden="true">&#128269;</span>
+            <div class="kpi-card">
+              <div class="kpi-label">Confident Links</div>
+              <div id="kpi-links" class="kpi-val">--</div>
+              <div id="kpi-links-sub" class="kpi-sub">above threshold</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Confidence Mix</div>
+              <div id="kpi-mix-val" class="kpi-val kpi-val-sm">--</div>
+              <div class="mix-bar" aria-hidden="true">
+                <span id="mix-high" class="mix-seg mix-high"></span>
+                <span id="mix-mid" class="mix-seg mix-mid"></span>
+                <span id="mix-low" class="mix-seg mix-low"></span>
+              </div>
+            </div>
+            <div class="kpi-card" id="kpi-fourth-card">
+              <div id="kpi-fourth-label" class="kpi-label">Unplaced</div>
+              <div id="kpi-fourth-val" class="kpi-val">--</div>
+              <div id="kpi-fourth-sub" class="kpi-sub">below confidence gate</div>
             </div>
           </div>
+          <div id="summary" class="summary"></div>
+          <div id="dept-bar" class="dept-bar" aria-label="Filter by department"></div>
+        </div>
 
-          <div id="tree" class="tree chart-stage"></div>
+        <div class="chart-workspace">
+          <div id="chart-viewport" class="chart-viewport">
+            <div class="chart-toolbar" role="toolbar" aria-label="Org chart controls">
+              <div class="tb-group">
+                <button id="zoom-in" class="tb-btn tb-icon" title="Zoom in" aria-label="Zoom in">+</button>
+                <button id="zoom-out" class="tb-btn tb-icon" title="Zoom out" aria-label="Zoom out">-</button>
+                <span id="zoom-readout" class="tb-zoom">100%</span>
+                <button id="zoom-fit" class="tb-btn" title="Fit whole chart in view">Fit</button>
+                <button id="zoom-100" class="tb-btn" title="Zoom to readable 85% around top leader">Readable</button>
+              </div>
+              <div class="tb-sep"></div>
+              <button id="expand-all" class="tb-btn">Expand All</button>
+              <button id="depth-btn" class="tb-btn" title="Cycle visible tree depth">Depth 2</button>
+              <button id="collapse-all" class="tb-btn tb-subtle" title="Collapse all nodes">Collapse</button>
+              <div class="tb-sep"></div>
+              <div class="tb-search-wrap">
+                <input id="highlight-name" class="tb-search" type="search" placeholder="Highlight name" autocomplete="off" aria-label="Highlight name">
+                <span class="tb-search-icon" aria-hidden="true">&#128269;</span>
+              </div>
+            </div>
+
+            <div id="focus-banner" class="focus-banner" hidden>
+              <span id="focus-banner-text">Viewing team</span>
+              <button id="focus-reset" type="button" class="focus-reset-btn">Back to full org</button>
+            </div>
+
+            <div id="tree" class="tree chart-stage"></div>
+
+            <div id="chart-legend" class="chart-legend">
+              <span class="leg-item"><span class="leg-dot leg-high"></span>&ge;85% Conf</span>
+              <span class="leg-item"><span class="leg-dash leg-mid"></span>65&ndash;84% Conf</span>
+              <span id="leg-low-wrap" class="leg-item" hidden><span class="leg-dash leg-low"></span>&lt;65% Conf</span>
+              <span class="leg-sep"></span>
+              <span class="leg-hint">Click card to inspect &bull; Double-click leader to focus team &bull; Click [+N] to expand</span>
+            </div>
+          </div>
 
           <aside id="inspector" class="inspector" hidden aria-label="Person inspector"></aside>
-
-          <div id="chart-legend" class="chart-legend">
-            <span class="leg-item"><span class="leg-dot leg-high"></span>&ge;85% Conf</span>
-            <span class="leg-item"><span class="leg-dash leg-mid"></span>65&ndash;84% Conf</span>
-            <span id="leg-low-wrap" class="leg-item" hidden><span class="leg-dash leg-low"></span>&lt;65% Conf</span>
-            <span class="leg-sep"></span>
-            <span class="leg-hint">Click any card to inspect &bull; Click badge [+N] to expand/collapse &bull; Drag to pan, scroll to zoom</span>
-          </div>
         </div>
       </section>
 
       <section id="tab-unplaced" hidden>
-        <p class="note">These people have no shown manager at the current confidence level. For each one, the reason is shown,
-          with the model's closest guess when it has one.</p>
-        <input id="unplaced-filter" type="search" placeholder="Filter by name, title or reason" autocomplete="off">
+        <div class="subtab-head">
+          <p class="note">These people have no shown manager at the current confidence level. For each one, the reason is shown,
+            with the model's closest guess when it has one.</p>
+          <input id="unplaced-filter" type="search" placeholder="Filter by name, title or reason" autocomplete="off">
+        </div>
         <div id="unplaced-list"></div>
       </section>
 

@@ -9,6 +9,7 @@
     metrics: null,
     company: null,
     graph: null,
+    viewGraph: null,
     descCounts: new Map(),
     layout: null,
     cache: new Map(),
@@ -17,6 +18,8 @@
     collapsed: new Set(),
     depthMode: 2,
     depthDirty: false,
+    deptFilter: 'All',
+    focusRoot: null,
     highlight: null,
     highlightQuery: '',
     selected: null,
@@ -50,6 +53,49 @@
     return r.json();
   }
 
+  function buildSubtreeGraph(fullGraph, rootId) {
+    if (!rootId || !fullGraph.byId.has(rootId)) return fullGraph;
+    const placed = new Set();
+    const parent = new Map();
+    const children = new Map();
+    const stack = [rootId];
+    while (stack.length) {
+      const id = stack.pop();
+      if (placed.has(id)) continue;
+      placed.add(id);
+      const kids = fullGraph.children.get(id) || [];
+      if (kids.length) children.set(id, kids);
+      for (const k of kids) {
+        parent.set(k, id);
+        stack.push(k);
+      }
+    }
+    const unplaced = fullGraph.unplaced;
+    return { byId: fullGraph.byId, parent, children, roots: [rootId], placed, unplaced };
+  }
+
+  function initialsOf(name) {
+    const clean = (name || '?').replace(/,/g, ' ').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    return clean.slice(0, 2).toUpperCase();
+  }
+
+  function explainLink(p, m) {
+    const parts = [];
+    if (p.bp >= 0.95) parts.push('Very strong title & structure match');
+    else if (p.bp >= 0.85) parts.push('High-confidence match');
+    else if (p.bp >= 0.65) parts.push('Moderate confidence (multiple plausible managers)');
+    else parts.push('Low confidence guess');
+    if (p.f && m.f && p.f === m.f) parts.push('same ' + p.f + ' team');
+    else if (m.r === 0) parts.push('reports to top executive');
+    if (p.r !== null && m.r !== null && p.r > m.r) {
+      const gap = p.r - m.r;
+      parts.push(gap === 1 ? 'direct seniority step' : gap + ' seniority levels above');
+    }
+    return parts.join(' \u00b7 ');
+  }
+
   // ---------- loading & event wiring ----------
   async function init() {
     try {
@@ -61,6 +107,37 @@
       setStyle($('tree'), { width: '100%' });
       $('tree').replaceChildren(h('p', 'chart-empty', 'No data found. Run scripts/export_app_data.py first. (' + err.message + ')'));
       return;
+    }
+
+    const badge = $('dataset-badge');
+    if (badge && state.metrics) {
+      badge.textContent = state.index.length.toLocaleString() + ' companies \u00b7 ' + state.metrics.people.toLocaleString() + ' people';
+    }
+    const accBadge = $('accuracy-badge');
+    if (accBadge && state.metrics && state.metrics.heldout && state.metrics.heldout.curve) {
+      const def = state.metrics.heldout.curve.reduce((a, b) =>
+        Math.abs(b.threshold - state.metrics.default_tau) < Math.abs(a.threshold - state.metrics.default_tau) ? b : a
+      );
+      if (def && def.precision !== null) {
+        accBadge.textContent = pct(def.precision) + ' strict precision';
+      }
+    }
+
+    const toggleSidebar = $('toggle-sidebar');
+    if (toggleSidebar) {
+      toggleSidebar.addEventListener('click', () => {
+        const lay = $('app-layout');
+        if (lay && lay.classList) {
+          if (lay.classList.contains('sidebar-hidden')) lay.classList.remove('sidebar-hidden');
+          else lay.classList.add('sidebar-hidden');
+        }
+        if (state.tab === 'chart') fitToViewport();
+      });
+    }
+
+    const focusReset = $('focus-reset');
+    if (focusReset) {
+      focusReset.addEventListener('click', () => exitFocusMode());
     }
 
     const slider = $('threshold');
@@ -97,6 +174,13 @@
     $('zoom-in').addEventListener('click', () => zoomBy(1.22));
     $('zoom-out').addEventListener('click', () => zoomBy(1 / 1.22));
     $('zoom-fit').addEventListener('click', fitToViewport);
+    const zoom100 = $('zoom-100');
+    if (zoom100) {
+      zoom100.addEventListener('click', () => {
+        const target = state.selected || (state.viewGraph && state.viewGraph.roots[0]);
+        if (target) centerOnNode(target, 0.88);
+      });
+    }
 
     $('expand-all').addEventListener('click', () => {
       state.collapsed.clear();
@@ -106,8 +190,9 @@
     });
 
     $('collapse-all').addEventListener('click', () => {
-      state.collapsed = new Set(state.graph ? state.graph.roots : []);
-      for (const [id, kids] of state.graph ? state.graph.children : []) {
+      const g = state.viewGraph || state.graph;
+      state.collapsed = new Set(g ? g.roots : []);
+      for (const [id, kids] of g ? g.children : []) {
         if (kids.length) state.collapsed.add(id);
       }
       state.depthDirty = true;
@@ -123,20 +208,22 @@
       }
       state.depthDirty = false;
       $('depth-btn').textContent = 'Depth ' + state.depthMode;
-      if (state.graph) {
-        state.collapsed = L.collapseToDepth(state.graph, state.depthMode);
+      const g = state.viewGraph || state.graph;
+      if (g) {
+        state.collapsed = L.collapseToDepth(g, state.depthMode);
         renderChart();
-        fitToViewport();
+        frameReadableDefault();
       }
     });
 
     $('highlight-name').addEventListener('input', (e) => {
       state.highlightQuery = (e.target.value || '').trim();
-      if (state.highlightQuery && state.graph) {
+      const g = state.viewGraph || state.graph;
+      if (state.highlightQuery && g) {
         const matched = L.matchPeopleIds(state.company.people, state.highlightQuery);
         for (const id of matched) {
-          if (state.graph.placed.has(id)) {
-            for (const anc of L.pathToTop(id, state.graph)) {
+          if (g.placed.has(id)) {
+            for (const anc of L.pathToTop(id, g)) {
               if (anc !== id) state.collapsed.delete(anc);
             }
           }
@@ -147,7 +234,7 @@
       if (state.highlightQuery && state.layout) {
         const matched = L.matchPeopleIds(state.company.people, state.highlightQuery);
         const firstNode = state.layout.nodes.find((n) => matched.has(n.id));
-        if (firstNode) centerOnNode(firstNode.id, Math.max(state.view.scale, 0.75));
+        if (firstNode) centerOnNode(firstNode.id, Math.max(state.view.scale, 0.8));
       }
     });
 
@@ -166,6 +253,48 @@
     }
   }
 
+  function enterFocusMode(rootId) {
+    if (!state.graph || !state.graph.byId.has(rootId)) return;
+    const kids = state.graph.children.get(rootId) || [];
+    if (!kids.length) return;
+    state.focusRoot = rootId;
+    state.selected = rootId;
+    state.highlight = rootId;
+    state.viewGraph = buildSubtreeGraph(state.graph, rootId);
+    state.collapsed = L.collapseToDepth(state.viewGraph, 2);
+    state.depthDirty = false;
+    updateFocusBanner();
+    renderDeptBar();
+    renderChart();
+    fitToViewport();
+    renderInspector();
+  }
+
+  function exitFocusMode() {
+    state.focusRoot = null;
+    state.viewGraph = state.graph;
+    state.collapsed = L.collapseToDepth(state.graph, state.depthMode);
+    state.depthDirty = false;
+    updateFocusBanner();
+    renderDeptBar();
+    renderChart();
+    fitToViewport();
+    renderInspector();
+  }
+
+  function updateFocusBanner() {
+    const banner = $('focus-banner');
+    const txt = $('focus-banner-text');
+    if (!banner || !txt) return;
+    if (!state.focusRoot || !state.graph || !state.graph.byId.has(state.focusRoot)) {
+      banner.hidden = true;
+      return;
+    }
+    const p = state.graph.byId.get(state.focusRoot);
+    txt.textContent = 'Focused on ' + p.n + '\u2019s team';
+    banner.hidden = false;
+  }
+
   function updatePresetButtons() {
     if (!document.querySelectorAll) return;
     for (const btn of document.querySelectorAll('.preset-btn')) {
@@ -180,11 +309,15 @@
     const q = $('company-search').value.trim().toLowerCase();
     const sel = $('company-select');
     sel.replaceChildren();
-    const list = state.index.filter((c) => !q || (c.name + ' ' + c.industry).toLowerCase().includes(q)).slice(0, 300);
+    const list = state.index.filter((c) => !q || (c.name + ' ' + c.industry).toLowerCase().includes(q));
     for (const c of list) {
       const o = h('option', '', c.name + ' (' + c.people + ' people)');
       o.value = c.id;
       sel.appendChild(o);
+    }
+    const countEl = $('company-count');
+    if (countEl) {
+      countEl.textContent = list.length === state.index.length ? String(state.index.length) : list.length + ' / ' + state.index.length;
     }
     if (state.company) sel.value = state.company.id;
   }
@@ -194,6 +327,7 @@
       try {
         state.cache.set(id, await getJSON('data/companies/' + id + '.json'));
       } catch (err) {
+        setStyle($('tree'), { width: '100%' });
         $('tree').replaceChildren(h('p', 'chart-empty', err.message));
         return;
       }
@@ -201,19 +335,15 @@
     state.company = state.cache.get(id);
     state.highlight = null;
     state.selected = null;
+    state.focusRoot = null;
+    state.deptFilter = 'All';
     state.highlightQuery = '';
     $('highlight-name').value = '';
     $('find').value = '';
     state.depthMode = 2;
     state.depthDirty = false;
     $('depth-btn').textContent = 'Depth 2';
-    const meta = state.index.find((c) => c.id === id);
-    $('company-meta').textContent =
-      state.company.industry +
-      ' | ' +
-      state.company.people.length +
-      ' people' +
-      (meta && meta.heldout ? ' | held-out company' : '');
+    $('company-meta').textContent = state.company.industry + ' \u00b7 ' + state.company.people.length + ' people';
     refresh(true);
   }
 
@@ -226,21 +356,62 @@
 
     state.graph = L.buildGraph(state.company.people, state.threshold);
     state.descCounts = L.descendantCounts(state.graph);
+    if (state.focusRoot && !state.graph.placed.has(state.focusRoot)) state.focusRoot = null;
+    state.viewGraph = state.focusRoot ? buildSubtreeGraph(state.graph, state.focusRoot) : state.graph;
 
     if (resetDepth) {
-      state.collapsed = L.collapseToDepth(state.graph, state.depthMode);
+      state.collapsed = L.collapseToDepth(state.viewGraph, state.depthMode);
       state.depthDirty = false;
     }
     if (state.selected && !state.graph.placed.has(state.selected)) {
       state.selected = null;
     }
 
+    const unplacedBtn = $('tab-btn-unplaced');
+    if (unplacedBtn) unplacedBtn.textContent = 'Not placed (' + state.graph.unplaced.length + ')';
+
+    updateFocusBanner();
+    renderDeptBar();
     renderChart();
-    if (resetDepth) fitToViewport();
+    if (resetDepth) {
+      if (state.focusRoot) fitToViewport();
+      else frameReadableDefault();
+    }
     renderInspector();
     renderFind();
     renderUnplaced();
     renderAccuracy();
+  }
+
+  function renderDeptBar() {
+    const bar = $('dept-bar');
+    const g = state.viewGraph || state.graph;
+    if (!bar || !g) return;
+    bar.replaceChildren();
+    const depts = new Set();
+    for (const id of g.placed) {
+      const p = g.byId.get(id);
+      if (p && p.f) depts.add(p.f);
+    }
+    if (!depts.size) return;
+    if (state.deptFilter !== 'All' && !depts.has(state.deptFilter)) state.deptFilter = 'All';
+
+    const list = ['All', ...[...depts].sort()];
+    for (const d of list) {
+      const btn = h('button', 'dept-pill' + (state.deptFilter === d ? ' active' : ''));
+      if (d !== 'All') {
+        const dot = h('span', 'dept-dot');
+        setStyle(dot, { background: L.departmentColor(d) });
+        btn.appendChild(dot);
+      }
+      btn.appendChild(document.createTextNode(d));
+      btn.addEventListener('click', () => {
+        state.deptFilter = d;
+        renderDeptBar();
+        renderChart();
+      });
+      bar.appendChild(btn);
+    }
   }
 
   function setTab(t) {
@@ -260,6 +431,8 @@
     setStyle(stage, {
       transform: 'translate(' + state.view.x.toFixed(1) + 'px, ' + state.view.y.toFixed(1) + 'px) scale(' + state.view.scale.toFixed(4) + ')',
     });
+    const zoomReadout = $('zoom-readout');
+    if (zoomReadout) zoomReadout.textContent = Math.round(state.view.scale * 100) + '%';
   }
 
   function fitToViewport() {
@@ -280,6 +453,27 @@
     const tx = (vw - state.layout.width * s) / 2;
     const ty = padTop + Math.max(0, (availH - state.layout.height * s) / 2);
     state.view = { x: tx, y: ty, scale: s };
+    applyView();
+  }
+
+  function frameReadableDefault() {
+    if (!state.layout || !state.layout.nodes.length) {
+      fitToViewport();
+      return;
+    }
+    const vp = $('chart-viewport');
+    const vw = vp && vp.clientWidth ? vp.clientWidth : 980;
+    const vh = vp && vp.clientHeight ? vp.clientHeight : 620;
+    const fitScale = Math.min((vw - 72) / state.layout.width, (vh - 106) / state.layout.height, 1.05);
+    if (fitScale >= 0.56) {
+      fitToViewport();
+      return;
+    }
+    const s = 0.66;
+    const rootNode = state.layout.nodes[0];
+    state.view.scale = s;
+    state.view.x = vw / 2 - (rootNode.x + rootNode.w / 2) * s;
+    state.view.y = 66 - rootNode.y * s;
     applyView();
   }
 
@@ -323,7 +517,7 @@
     vp.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       const t = e.target;
-      if (t && t.closest && (t.closest('.chart-toolbar') || t.closest('.inspector') || t.closest('.chart-legend') || t.closest('.org-card') || t.closest('.node-badge'))) {
+      if (t && t.closest && (t.closest('.chart-toolbar') || t.closest('.focus-banner') || t.closest('.chart-legend') || t.closest('.org-card') || t.closest('.node-badge'))) {
         return;
       }
       dragging = true;
@@ -365,24 +559,58 @@
     return p ? p.n + ' (' + (p.t || 'no title') + ')' : 'nobody in the data';
   }
 
+  function updateKpis(people, shown) {
+    const placedPct = people.length ? Math.round((100 * state.graph.placed.size) / people.length) : 0;
+    if ($('kpi-placed')) $('kpi-placed').textContent = state.graph.placed.size + ' / ' + people.length;
+    if ($('kpi-placed-sub')) $('kpi-placed-sub').textContent = placedPct + '% of company placed';
+    if ($('kpi-links')) $('kpi-links').textContent = String(shown);
+    if ($('kpi-links-sub')) $('kpi-links-sub').textContent = 'at \u2265' + Math.round(state.threshold * 100) + '% confidence';
+
+    let hi = 0, mid = 0, lo = 0;
+    for (const p of people) {
+      if (!L.isShown(p, state.threshold)) continue;
+      const tier = L.edgeConfidenceTier(p.bp);
+      if (tier === 'high') hi++;
+      else if (tier === 'mid') mid++;
+      else lo++;
+    }
+    const tot = Math.max(1, hi + mid + lo);
+    if ($('kpi-mix-val')) $('kpi-mix-val').textContent = hi + ' high \u00b7 ' + mid + ' med' + (lo ? ' \u00b7 ' + lo + ' low' : '');
+    setStyle($('mix-high'), { width: ((100 * hi) / tot).toFixed(1) + '%' });
+    setStyle($('mix-mid'), { width: ((100 * mid) / tot).toFixed(1) + '%' });
+    setStyle($('mix-low'), { width: ((100 * lo) / tot).toFixed(1) + '%' });
+
+    if (state.truth) {
+      const e = L.evaluate(people, state.threshold);
+      if ($('kpi-fourth-label')) $('kpi-fourth-label').textContent = 'Graded Accuracy';
+      if ($('kpi-fourth-val')) $('kpi-fourth-val').textContent = e.precision === null ? 'n/a' : pct(e.precision);
+      if ($('kpi-fourth-sub')) $('kpi-fourth-sub').textContent = e.correct + ' right \u00b7 ' + e.wrong + ' wrong';
+    } else {
+      if ($('kpi-fourth-label')) $('kpi-fourth-label').textContent = 'Unplaced';
+      if ($('kpi-fourth-val')) $('kpi-fourth-val').textContent = String(state.graph.unplaced.length);
+      if ($('kpi-fourth-sub')) $('kpi-fourth-sub').textContent = 'below confidence gate';
+    }
+  }
+
   function renderChart() {
-    const g = state.graph;
+    const g = state.viewGraph || state.graph;
     const people = state.company.people;
     const stage = $('tree');
     stage.replaceChildren();
 
     const shown = people.filter((p) => L.isShown(p, state.threshold)).length;
-    let text = shown + ' links shown among ' + people.length + ' people; ' + g.placed.size + ' people appear in the chart.';
+    updateKpis(people, shown);
+    let text = shown + ' confident links among ' + people.length + ' people (' + state.graph.placed.size + ' placed in chart).';
     if (state.truth) {
       const e = L.evaluate(people, state.threshold);
       text +=
-        ' Graded against truth: ' +
+        ' Accuracy check: ' +
         e.correct +
         ' correct, ' +
         e.wrong +
         ' wrong' +
         (e.precision === null ? '' : ' (' + pct(e.precision) + ' right)') +
-        '; ' +
+        ' \u00b7 ' +
         pct(e.coverage) +
         ' of real links found.';
     }
@@ -396,12 +624,13 @@
       return;
     }
 
-    const layout = L.computeTreeLayout(g, state.collapsed);
+    const layout = L.computeTreeLayout(g, state.collapsed, { cardW: 204, cardH: 74 });
     state.layout = layout;
     setStyle(stage, { width: layout.width + 'px', height: layout.height + 'px' });
 
     const matchedIds = state.highlightQuery ? L.matchPeopleIds(people, state.highlightQuery) : new Set();
     const hasSearch = Boolean(state.highlightQuery);
+    const hasDeptFilter = state.deptFilter !== 'All';
 
     // 1. SVG curved Bezier edges
     const edgeSvg = svg('svg', {
@@ -432,13 +661,13 @@
           edge.x2.toFixed(1) +
           ' ' +
           edge.y2.toFixed(1);
-        edgeSvg.appendChild(svg('path', { d: dPath, class: 'edge-path spine-rail' }));
+        edgeSvg.appendChild(svg('path', { d: dPath, class: 'edge-path spine-rail' + (hasSearch || hasDeptFilter ? ' dimmed' : '') }));
         continue;
       }
 
       if (edge.kind === 'spine-rail') {
         const dPath = 'M ' + edge.x1.toFixed(1) + ' ' + edge.y1.toFixed(1) + ' L ' + edge.x2.toFixed(1) + ' ' + edge.y2.toFixed(1);
-        edgeSvg.appendChild(svg('path', { d: dPath, class: 'edge-path spine-rail' }));
+        edgeSvg.appendChild(svg('path', { d: dPath, class: 'edge-path spine-rail' + (hasSearch || hasDeptFilter ? ' dimmed' : '') }));
         continue;
       }
 
@@ -446,11 +675,13 @@
       const tier = L.edgeConfidenceTier(p.bp);
       const isWrong = state.truth && p.bc !== p.tm;
       const isFocus = state.selected === edge.to || state.selected === edge.from;
-      const isDim = hasSearch && !matchedIds.has(edge.to) && !matchedIds.has(edge.from);
+      const dimBySearch = hasSearch && !matchedIds.has(edge.to) && !matchedIds.has(edge.from);
+      const dimByDept = hasDeptFilter && p.f !== state.deptFilter;
+      const isDim = dimBySearch || dimByDept;
 
       let cls = 'edge-path tier-' + tier;
       if (isWrong) cls += ' edge-wrong';
-      if (isFocus) cls += ' edge-focus';
+      if (isFocus && !isDim) cls += ' edge-focus';
       else if (isDim) cls += ' dimmed';
 
       let px;
@@ -483,7 +714,6 @@
           edge.y2.toFixed(1);
         edgeSvg.appendChild(svg('path', { d: dPath, class: cls }));
 
-        // Position percentage pill along the cubic Bezier at t = 0.66
         const t = 0.66;
         const mt = 1 - t;
         px = mt * mt * mt * edge.x1 + 3 * mt * mt * t * edge.x1 + 3 * mt * t * t * edge.x2 + t * t * t * edge.x2;
@@ -500,13 +730,13 @@
     // 2. Person cards
     const nodesLayer = h('div', 'chart-nodes');
     for (const pos of layout.nodes) {
-      nodesLayer.appendChild(renderNode(pos, g, matchedIds, hasSearch));
+      nodesLayer.appendChild(renderNode(pos, g, matchedIds, hasSearch, hasDeptFilter));
     }
     stage.appendChild(nodesLayer);
     applyView();
   }
 
-  function renderNode(pos, g, matchedIds, hasSearch) {
+  function renderNode(pos, g, matchedIds, hasSearch, hasDeptFilter) {
     const id = pos.id;
     const p = g.byId.get(id);
     const kids = g.children.get(id) || [];
@@ -521,18 +751,27 @@
     const card = h('div', 'card org-card ' + (hasParent ? L.confidenceClass(p.bp) : 'root-card'));
     setStyle(card, { borderLeftColor: deptColor });
     if (state.selected === id) card.classList.add('selected');
-    if (state.highlight === id || matchedIds.has(id)) card.classList.add('highlight');
-    else if (hasSearch) card.classList.add('dimmed');
+
+    const isMatch = state.highlight === id || matchedIds.has(id);
+    if (isMatch) card.classList.add('highlight');
+
+    const dimBySearch = hasSearch && !matchedIds.has(id);
+    const dimByDept = hasDeptFilter && p.f !== state.deptFilter;
+    if (dimBySearch || dimByDept) card.classList.add('dimmed');
 
     if (state.truth && hasParent) {
       if (p.bc === p.tm) {
         card.classList.add('truth-ok');
-        card.appendChild(h('span', 'truth-tag ok', '✓'));
+        card.appendChild(h('span', 'truth-tag ok', '\u2713'));
       } else {
         card.classList.add('truth-bad');
-        card.appendChild(h('span', 'truth-tag bad', '✕'));
+        card.appendChild(h('span', 'truth-tag bad', '\u2715'));
       }
     }
+
+    const avatar = h('div', 'card-avatar', initialsOf(p.n));
+    setStyle(avatar, { background: deptColor + '18', color: deptColor });
+    const body = h('div', 'card-body');
 
     const nameEl = h('div', 'name', p.n);
     nameEl.title = p.n;
@@ -543,9 +782,11 @@
     const deptEl = h('div', 'dept-line', deptText);
     setStyle(deptEl, { color: deptColor });
 
-    card.appendChild(nameEl);
-    card.appendChild(titleEl);
-    card.appendChild(deptEl);
+    body.appendChild(nameEl);
+    body.appendChild(titleEl);
+    body.appendChild(deptEl);
+    card.appendChild(avatar);
+    card.appendChild(body);
 
     card.addEventListener('click', (e) => {
       if (e && e.stopPropagation) e.stopPropagation();
@@ -553,6 +794,11 @@
       state.highlight = id;
       renderChart();
       renderInspector();
+    });
+
+    card.addEventListener('dblclick', (e) => {
+      if (e && e.stopPropagation) e.stopPropagation();
+      enterFocusMode(id);
     });
 
     wrap.appendChild(card);
@@ -578,7 +824,7 @@
     return wrap;
   }
 
-  // ---------- inspector drawer ----------
+  // ---------- docked side inspector ----------
   function renderInspector() {
     const box = $('inspector');
     if (!box) return;
@@ -595,6 +841,7 @@
 
     box.hidden = false;
     box.replaceChildren();
+    setStyle(box, { borderTopColor: L.departmentColor(p.f) });
 
     const head = h('div', 'insp-head');
     const info = h('div');
@@ -607,6 +854,7 @@
       state.selected = null;
       renderChart();
       renderInspector();
+      if (state.tab === 'chart') fitToViewport();
     });
     head.appendChild(closeBtn);
     box.appendChild(head);
@@ -617,7 +865,24 @@
     if (orgCount > 0) chips.appendChild(h('span', 'chip', orgCount + ' in org (' + kids.length + ' direct)'));
     box.appendChild(chips);
 
-    // Manager section
+    // Reporting chain breadcrumbs
+    const chain = L.pathToTop(id, state.graph).reverse();
+    if (chain.length > 1) {
+      const chainSec = h('div', 'insp-sec');
+      chainSec.appendChild(h('h4', '', 'Reporting chain'));
+      const crumbRow = h('div', 'insp-chain');
+      chain.forEach((cid, idx) => {
+        if (idx > 0) crumbRow.appendChild(h('span', 'insp-arrow', '\u2192'));
+        const cp = state.graph.byId.get(cid);
+        const btn = h('button', 'insp-crumb' + (cid === id ? ' current' : ''), cp.n);
+        btn.addEventListener('click', () => focusPerson(cid));
+        crumbRow.appendChild(btn);
+      });
+      chainSec.appendChild(crumbRow);
+      box.appendChild(chainSec);
+    }
+
+    // Manager section + plain-English explanation
     const mgrSec = h('div', 'insp-sec');
     mgrSec.appendChild(h('h4', '', 'Reporting line'));
     if (hasParent) {
@@ -628,6 +893,7 @@
       const mBtn = h('button', 'insp-link', 'Reports to: ' + personLabel(m));
       mBtn.addEventListener('click', () => focusPerson(m.id));
       mgrSec.appendChild(mBtn);
+      mgrSec.appendChild(h('div', 'insp-why', explainLink(p, m)));
     } else {
       mgrSec.appendChild(h('p', 'note', p.d === 'top' ? 'Top of the company.' : L.reasonFor(p, state.threshold) + '.'));
     }
@@ -645,11 +911,20 @@
 
     // Actions
     const actions = h('div', 'insp-actions');
-    const centerBtn = h('button', 'small', 'Center view');
-    centerBtn.addEventListener('click', () => centerOnNode(id, Math.max(state.view.scale, 0.85)));
+    const centerBtn = h('button', 'small', 'Center at 85%');
+    centerBtn.addEventListener('click', () => centerOnNode(id, 0.85));
     actions.appendChild(centerBtn);
 
     if (kids.length) {
+      if (state.focusRoot === id) {
+        const backBtn = h('button', 'small primary', 'Show full org');
+        backBtn.addEventListener('click', () => exitFocusMode());
+        actions.appendChild(backBtn);
+      } else {
+        const focusBtn = h('button', 'small primary', 'Focus this team');
+        focusBtn.addEventListener('click', () => enterFocusMode(id));
+        actions.appendChild(focusBtn);
+      }
       const isCol = state.collapsed.has(id);
       const togBtn = h('button', 'small', isCol ? 'Expand (+' + orgCount + ')' : 'Collapse');
       togBtn.addEventListener('click', () => {
@@ -712,7 +987,14 @@
       return;
     }
     if (state.tab !== 'chart') setTab('chart');
-    for (const anc of L.pathToTop(id, state.graph)) {
+    if (state.focusRoot && state.viewGraph && !state.viewGraph.placed.has(id)) {
+      state.focusRoot = null;
+      state.viewGraph = state.graph;
+      updateFocusBanner();
+      renderDeptBar();
+    }
+    const g = state.viewGraph || state.graph;
+    for (const anc of L.pathToTop(id, g)) {
       if (anc !== id) state.collapsed.delete(anc);
     }
     state.depthDirty = true;
@@ -742,16 +1024,18 @@
     if (!groups.size) box.appendChild(h('p', 'note', 'Nobody to show.'));
     for (const [key, list] of [...groups].sort((a, b) => b[1].length - a[1].length)) {
       box.appendChild(h('div', 'group-h', key + ': ' + list.length));
+      const grid = h('div', 'unplaced-grid');
       for (const p of list.slice(0, 150)) {
         const row = h('div', 'row');
-        row.appendChild(h('div', '', p.n + ', ' + (p.t || 'no title')));
+        row.appendChild(h('div', 'who', p.n + ', ' + (p.t || 'no title')));
         let why = '';
         if (p.bc && p.bp !== null) why = 'Closest guess: ' + personLabel(state.graph.byId.get(p.bc)) + ', ' + Math.round(p.bp * 100) + '% sure.';
         if (state.truth && p.ts === 'resolved') why += ' Really reports to ' + personLabel(state.graph.byId.get(p.tm)) + '.';
         if (state.truth && p.ts === 'manager_not_in_data') why += ' Their real manager is not in the data.';
         if (why) row.appendChild(h('div', 'why', why));
-        box.appendChild(row);
+        grid.appendChild(row);
       }
+      box.appendChild(grid);
       if (list.length > 150) box.appendChild(h('p', 'note', 'Showing the first 150 of ' + list.length + '.'));
     }
   }
@@ -765,7 +1049,7 @@
     const X = (v) => m.l + ((v - x0) / (x1 - x0)) * (W - m.l - m.r);
     const Y = (v) => H - m.b - v * (H - m.t - m.b);
     for (let v = 0; v <= 1.0001; v += 0.2) {
-      s.appendChild(svg('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: '#e3e3dd' }));
+      s.appendChild(svg('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: '#e2e8f0' }));
       s.appendChild(svg('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, Math.round(v * 100) + '%'));
     }
     for (const r of rows) {
@@ -778,15 +1062,15 @@
       s.appendChild(svg('polyline', { points: pts.join(' '), fill: 'none', stroke: color, 'stroke-width': 2.5 }));
       for (const r of rows) if (r[key] !== null) s.appendChild(svg('circle', { cx: X(r.threshold), cy: Y(r[key]), r: 3, fill: color }));
     }
-    series('precision', '#1e7a46');
-    series('coverage', '#2a5fb0');
+    series('precision', '#16a34a');
+    series('coverage', '#2563eb');
     if (markerX >= x0 && markerX <= x1) {
-      s.appendChild(svg('line', { x1: X(markerX), x2: X(markerX), y1: m.t, y2: H - m.b, stroke: '#a33b2c', 'stroke-dasharray': '4 3' }));
+      s.appendChild(svg('line', { x1: X(markerX), x2: X(markerX), y1: m.t, y2: H - m.b, stroke: '#dc2626', 'stroke-dasharray': '4 3' }));
       const nearRight = X(markerX) > W - 110;
-      s.appendChild(svg('text', { x: X(markerX) + (nearRight ? -4 : 4), y: m.t + 10, fill: '#a33b2c', 'text-anchor': nearRight ? 'end' : 'start' }, 'your setting'));
+      s.appendChild(svg('text', { x: X(markerX) + (nearRight ? -4 : 4), y: m.t + 10, fill: '#dc2626', 'text-anchor': nearRight ? 'end' : 'start' }, 'your setting'));
     }
-    s.appendChild(svg('text', { x: m.l + 8, y: m.t + 12, fill: '#1e7a46' }, 'green: of the links shown, how many are right'));
-    s.appendChild(svg('text', { x: m.l + 8, y: m.t + 26, fill: '#2a5fb0' }, 'blue: share of all real links found'));
+    s.appendChild(svg('text', { x: m.l + 8, y: m.t + 12, fill: '#16a34a' }, 'green: of the links shown, how many are right'));
+    s.appendChild(svg('text', { x: m.l + 8, y: m.t + 26, fill: '#2563eb' }, 'blue: share of all real links found'));
     return s;
   }
 
@@ -796,14 +1080,14 @@
     const Y = (v) => H - m.b - v * (H - m.t - m.b);
     const bw = (W - m.l - m.r) / bins.length;
     for (let v = 0; v <= 1.0001; v += 0.25) {
-      s.appendChild(svg('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: '#e3e3dd' }));
+      s.appendChild(svg('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: '#e2e8f0' }));
       s.appendChild(svg('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, Math.round(v * 100) + '%'));
     }
     bins.forEach((b, i) => {
       const x = m.l + i * bw + bw * 0.15;
-      s.appendChild(svg('rect', { x, y: Y(b.right), width: bw * 0.7, height: Y(0) - Y(b.right), fill: '#2a5fb0', opacity: 0.8 }));
+      s.appendChild(svg('rect', { x, y: Y(b.right), width: bw * 0.7, height: Y(0) - Y(b.right), fill: '#2563eb', opacity: 0.85, rx: 3 }));
       const mid = (b.from + Math.min(b.to, 1)) / 2;
-      s.appendChild(svg('line', { x1: x - 3, x2: x + bw * 0.7 + 3, y1: Y(mid), y2: Y(mid), stroke: '#a33b2c', 'stroke-width': 2 }));
+      s.appendChild(svg('line', { x1: x - 3, x2: x + bw * 0.7 + 3, y1: Y(mid), y2: Y(mid), stroke: '#dc2626', 'stroke-width': 2 }));
       s.appendChild(svg('text', { x: x + bw * 0.35, y: H - m.b + 16, 'text-anchor': 'middle' }, b.from.toFixed(2) + '-' + Math.min(b.to, 1).toFixed(2)));
       s.appendChild(svg('text', { x: x + bw * 0.35, y: H - m.b + 29, 'text-anchor': 'middle' }, 'n=' + b.n));
     });
@@ -833,7 +1117,9 @@
           ho.companies +
           ' held-out companies (' +
           ho.people.toLocaleString() +
-          ' people): the scoring weights were never fitted on these, so this is an honest test.'
+          ' people): the scoring weights were never fitted on these, so this is an honest test. (All ' +
+          M.companies +
+          ' companies are available in the Company picker.)'
       )
     );
     const cards = h('div', 'cards');

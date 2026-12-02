@@ -37,3 +37,4 @@ from `dbt/profiles.yml.example`, then `cd dbt && dbt build`. App data: run `dbt/
 `python3 scripts/export_app_data.py raw/edges.csv app/data` and open `app/` with `python3 -m http.server`.
 
 All companies and people are synthetic.
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (high-level and low-level design)
